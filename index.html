@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Music Player with Dynamic Themes</title>
+    <!-- FontAwesome for Player Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            /* Fallback colors using CSS variables */
+            --bg-gradient-start: #1f1c2c;
+            --bg-gradient-end: #928dab;
+
+            /* Smoothly transition background changes when songs shift */
+            background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            transition: background 0.8s ease; 
+        }
+
+        .player-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            width: 400px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Track Info & Vinyl Effect */
+        .track-art {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .track-art.playing {
+            animation: rotateArt 20s linear infinite;
+        }
+
+        @keyframes rotateArt {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .track-name {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-artist {
+            font-size: 1rem;
+            color: #ccc;
+            margin-bottom: 25px;
+        }
+
+        /* Progress Bar Components */
+        .progress-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 25px;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: background 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* Navigation Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: transform 0.2s, color 0.2s;
+        }
+
+        .btn:hover {
+            color: #e0e0e0;
+            transform: scale(1.1);
+        }
+
+        .btn-play-pause {
+            font-size: 2.5rem;
+            background: #fff;
+            color: #1f1c2c;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-play-pause:hover {
+            color: #1f1c2c;
+            transform: scale(1.05);
+            background: #f0f0f0;
+        }
+
+        /* Volume Range Component */
+        .volume-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .volume-container i {
+            width: 20px;
+        }
+
+        .volume-slider {
+            width: 40%;
+        }
+
+        /* Playlist Interface View */
+        .playlist-btn {
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .playlist {
+            position: absolute;
+            bottom: -100%;
+            left: 0;
+            width: 100%;
+            height: 75%;
+            background: rgba(27, 24, 39, 0.95);
+            backdrop-filter: blur(10px);
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            transition: bottom 0.4s ease;
+            padding: 20px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .playlist.active {
+            bottom: 0;
+        }
+
+        .playlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .playlist-tracks {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .playlist-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 5px;
+            transition: background 0.2s;
+        }
+
+        .playlist-item:hover, .playlist-item.active-track {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .playlist-item img {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            margin-right: 15px;
+        }
+
+        .playlist-item-info h4 {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .playlist-item-info p {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="player-container">
+        <!-- Main Player UI -->
+        <div class="track-art" id="track-art"></div>
+        <div class="track-name" id="track-name">Song Title</div>
+        <div class="track-artist" id="track-artist">Artist Name</div>
+
+        <!-- Progress Bar Component -->
+        <div class="progress-container">
+            <span id="current-time">0:00</span>
+            <input type="range" min="0" max="100" value="0" class="slider" id="progress-slider">
+            <span id="total-duration">0:00</span>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="controls">
+            <button class="btn" id="prev-btn"><i class="fas fa-step-backward"></i></button>
+            <button class="btn btn-play-pause" id="play-pause-btn"><i class="fas fa-play" id="play-icon"></i></button>
+            <button class="btn" id="next-btn"><i class="fas fa-step-forward"></i></button>
+        </div>
+
+        <!-- Volume Range Component -->
+        <div class="volume-container">
+            <i class="fas fa-volume-down" id="volume-icon"></i>
+            <input type="range" min="0" max="100" value="80" class="slider volume-slider" id="volume-slider">
+        </div>
+
+        <!-- Toggle Playlist View -->
+        <button class="btn playlist-btn" id="playlist-toggle-btn">
+            <i class="fas fa-list"></i> View Playlist
+        </button>
+
+        <!-- Slide-up Playlist Panel -->
+        <div class="playlist" id="playlist-panel">
+            <div class="playlist-header">
+                <h3>Queue</h3>
+                <button class="btn" id="playlist-close-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="playlist-tracks" id="playlist-tracks-container">
+                <!-- Dynamically generated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Audio Element -->
+    <audio id="audio-player"></audio>
+
+    <script>
+        // --- 1. Track Database (7 Tracks with Custom Color Themes) ---
+        const trackList = [
+            {
+                name: "Lost in the City Lights",
+                artist: "Cosmo Sheldrake",
+                image: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                colors: { start: "#2c1f30", end: "#ab8dba" } // Deep Violet Theme
+            },
+            {
+                name: "Forest Whisperings",
+                artist: "Lesfm",
+                image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+                colors: { start: "#132617", end: "#608066" } // Emerald Forest Theme
+            },
+            {
+                name: "Midnight Drive",
+                artist: "Neon Heart",
+                image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+                colors: { start: "#0f172a", end: "#2563eb" } // Electronic Blue Theme
+            },
+            {
+                name: "Summer Breeze",
+                artist: "Chilled Cougar",
+                image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+                colors: { start: "#4a2c11", end: "#d97706" } // Warm Sunset Theme
+            },
+            {
+                name: "Cyberpunk Horizon",
+                artist: "Vektor",
+                image: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
+                colors: { start: "#2d0b1e", end: "#dc2626" } // Neon Crimson Theme
+            },
+            {
+                name: "Acoustic Dreams",
+                artist: "Taylor & Co",
+                image: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3",
+                colors: { start: "#064e3b", end: "#06b6d4" } // Teal Oceanic Theme
+            },
+            {
+                name: "Lo-Fi Coffee",
+                artist: "Chill Hop Collective",
+                image: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&q=80",
+                path: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3",
+                colors: { start: "#271c19", end: "#855846" } // Cozy Espresso Theme
+            }
+        ];
+
+        // --- 2. DOM Elements ---
+        const audio = document.getElementById('audio-player');
+        const trackArt = document.getElementById('track-art');
+        const trackName = document.getElementById('track-name');
+        const trackArtist = document.getElementById('track-artist');
+        
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const progressSlider = document.getElementById('progress-slider');
+        const currentTimeEl = document.getElementById('current-time');
+        const totalDurationEl = document.getElementById('total-duration');
+        
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+        
+        const playlistPanel = document.getElementById('playlist-panel');
+        const playlistToggleBtn = document.getElementById('playlist-toggle-btn');
+        const playlistCloseBtn = document.getElementById('playlist-close-btn');
+        const playlistTracksContainer = document.getElementById('playlist-tracks-container');
+
+        // --- 3. Player State ---
+        let trackIndex = 0;
+        let isPlaying = false;
+        let updateTimer;
+
+        // --- 4. Functions ---
+        
+        // Load the Track Data and Background Colors
+        function loadTrack(index) {
+            clearInterval(updateTimer);
+            resetValues();
+
+            trackIndex = index;
+            audio.src = trackList[trackIndex].path;
+            audio.load();
+
+            trackArt.style.backgroundImage = `url(${trackList[trackIndex].image})`;
+            trackName.textContent = trackList[trackIndex].name;
+            trackArtist.textContent = trackList[trackIndex].artist;
+
+            // --- Apply the dynamic background change smoothly ---
+            const currentColors = trackList[trackIndex].colors;
+            document.body.style.setProperty('--bg-gradient-start', currentColors.start);
+            document.body.style.setProperty('--bg-gradient-end', currentColors.end);
+
+            updateTimer = setInterval(seekUpdate, 1000);
+            updatePlaylistUI();
+        }
+
+        function resetValues() {
+            currentTimeEl.textContent = "0:00";
+            totalDurationEl.textContent = "0:00";
+            progressSlider.value = 0;
+        }
+
+        // Play/Pause State Controllers
+        function togglePlayPause() {
+            if (!isPlaying) playTrack();
+            else pauseTrack();
+        }
+
+        function playTrack() {
+            audio.play();
+            isPlaying = true;
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            trackArt.classList.add('playing');
+        }
+
+        function pauseTrack() {
+            audio.pause();
+            isPlaying = false;
+            playIcon.classList.replace('fa-pause', 'fa-play');
+            trackArt.classList.remove('playing');
+        }
+
+        // Navigation Controllers
+        function nextTrack() {
+            if (trackIndex < trackList.length - 1) trackIndex += 1;
+            else trackIndex = 0;
+            loadTrack(trackIndex);
+            playTrack();
+        }
+
+        function prevTrack() {
+            if (trackIndex > 0) trackIndex -= 1;
+            else trackIndex = trackList.length - 1;
+            loadTrack(trackIndex);
+            playTrack();
+        }
+
+        // Progress Tracking Logic
+        function seekTo() {
+            let seekto = audio.duration * (progressSlider.value / 100);
+            audio.currentTime = seekto;
+        }
+
+        // Formats time parameters and updates sliders live
+        function seekUpdate() {
+            let position = 0;
+            if (!isNaN(audio.duration)) {
+                position = audio.currentTime * (100 / audio.duration);
+                progressSlider.value = position;
+
+                let currentMinutes = Math.floor(audio.currentTime / 60);
+                let currentSeconds = Math.floor(audio.currentTime - currentMinutes * 60);
+                let durationMinutes = Math.floor(audio.duration / 60);
+                let durationSeconds = Math.floor(audio.duration - durationMinutes * 60);
+
+                if (currentSeconds < 10) { currentSeconds = "0" + currentSeconds; }
+                if (durationSeconds < 10) { durationSeconds = "0" + durationSeconds; }
+
+                currentTimeEl.textContent = currentMinutes + ":" + currentSeconds;
+                totalDurationEl.textContent = durationMinutes + ":" + durationSeconds;
+            }
+        }
+
+        // Volume Controller Logic
+        function setVolume() {
+            audio.volume = volumeSlider.value / 100;
+            if(audio.volume === 0) {
+                volumeIcon.className = "fas fa-volume-mute";
+            } else if (audio.volume < 0.5) {
+                volumeIcon.className = "fas fa-volume-down";
+            } else {
+                volumeIcon.className = "fas fa-volume-up";
+            }
+        }
+
+        // Generate Playlist Items
+        function buildPlaylist() {
+            playlistTracksContainer.innerHTML = "";
+            trackList.forEach((track, index) => {
+                const item = document.createElement('div');
+                item.classList.add('playlist-item');
+                item.setAttribute('data-index', index);
+                item.innerHTML = `
+                    <img src="${track.image}" alt="cover">
+                    <div class="playlist-item-info">
+                        <h4>${track.name}</h4>
+                        <p>${track.artist}</p>
+                    </div>
+                `;
+                item.addEventListener('click', () => {
+                    loadTrack(index);
+                    playTrack();
+                    playlistPanel.classList.remove('active');
+                });
+                playlistTracksContainer.appendChild(item);
+            });
+        }
+
+        function updatePlaylistUI() {
+            const items = document.querySelectorAll('.playlist-item');
+            items.forEach((item, index) => {
+                if(index === trackIndex) {
+                    item.classList.add('active-track');
+                } else {
+                    item.classList.remove('active-track');
+                }
+            });
+        }
+
+        // --- 5. Event Binding Layout ---
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        nextBtn.addEventListener('click', nextTrack);
+        prevBtn.addEventListener('click', prevTrack);
+        
+        progressSlider.addEventListener('change', seekTo);
+        volumeSlider.addEventListener('input', setVolume);
+        audio.addEventListener('ended', nextTrack); // Transitions automatically on song end
+
+        playlistToggleBtn.addEventListener('click', () => playlistPanel.classList.add('active'));
+        playlistCloseBtn.addEventListener('click', () => playlistPanel.classList.remove('active'));
+
+        // App Run Sequence
+        buildPlaylist();
+        loadTrack(trackIndex);
+        audio.volume = volumeSlider.value / 100; 
+    </script>
+</body>
+</html>
